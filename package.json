@@ -1,7 +1,6 @@
 {
   "name": "starter-client",
   "version": "0.1.0",
-  "homepage": "https://mohammedm183.github.io/final-project-client",
   "private": true,
   "dependencies": {
     "@material-ui/core": "^4.8.3",
@@ -22,12 +21,10 @@
     "web-vitals": "^1.1.1"
   },
   "scripts": {
-    "start": "SET NODE_OPTIONS=--openssl-legacy-provider && react-scripts start", 
-    "build": "SET NODE_OPTIONS=--openssl-legacy-provider && react-scripts build", 
+    "start": "react-scripts start", 
+    "build": "react-scripts build", 
     "test": "react-scripts test",
-    "eject": "react-scripts eject",
-    "predeploy": "npm run build",
-    "deploy": "gh-pages -d build"
+    "eject": "react-scripts eject"
   },
   "eslintConfig": {
     "extends": [
