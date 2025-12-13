@@ -1,96 +1,120 @@
 /*==================================================
 NewStudentContainer.js
+Handles logic for creating a new student:
+- Manages form state
+- Basic validation
+- Calls addStudentThunk
+- Redirects on success
+==================================================*/
 
-The Container component is responsible for stateful logic and data fetching, and
-passes data (if any) as props to the corresponding View component.
-If needed, it also defines the component's "connect" function.
-================================================== */
-import Header from './Header';
-import { Component } from 'react';
-import { connect } from 'react-redux';
-import { Redirect } from 'react-router-dom';
+import Header from "./Header";
+import { Component } from "react";
+import { connect } from "react-redux";
+import { Redirect } from "react-router-dom";
 
-import NewStudentView from '../views/NewStudentView';
-import { addStudentThunk } from '../../store/thunks';
+import NewStudentView from "../views/NewStudentView";
+import { addStudentThunk } from "../../store/thunks";
 
 class NewStudentContainer extends Component {
-  // Initialize state
-  constructor(props){
+  constructor(props) {
     super(props);
+
     this.state = {
-      firstname: "", 
-      lastname: "", 
-      campusId: null, 
-      redirect: false, 
-      redirectId: null
+      firstName: "",
+      lastName: "",
+      email: "",
+      imageUrl: "",
+      gpa: "",
+      campusId: "",   // optional
+      redirect: false,
+      redirectId: null,
+      errorMessage: ""
     };
   }
 
-  // Capture input data when it is entered
-  handleChange = event => {
+  componentDidMount() {
+    // Extract ?campusId=#
+    const params = new URLSearchParams(this.props.location.search);
+    const campusIdFromURL = params.get("campusId");
+
+    if (campusIdFromURL) {
+      this.setState({ campusId: campusIdFromURL });
+    }
+  }
+
+  handleChange = (event) => {
     this.setState({
       [event.target.name]: event.target.value
     });
-  }
+  };
 
-  // Take action after user click the submit button
-  handleSubmit = async event => {
-    event.preventDefault();  // Prevent browser reload/refresh after submit.
+  validateInputs = () => {
+    if (!this.state.firstName.trim()) return "First name is required.";
+    if (!this.state.lastName.trim()) return "Last name is required.";
+    if (!this.state.email.trim()) return "Email is required.";
+    if (!this.state.email.includes("@")) return "Email must include '@'.";
+    return "";
+  };
 
-    let student = {
-        firstname: this.state.firstname,
-        lastname: this.state.lastname,
-        campusId: this.state.campusId
+  handleSubmit = async (event) => {
+    event.preventDefault();
+
+    const error = this.validateInputs();
+    if (error) {
+      this.setState({ errorMessage: error });
+      return;
+    }
+
+    const student = {
+      firstname: this.state.firstName,
+      lastname: this.state.lastName,
+      email: this.state.email,
+      imageUrl: this.state.imageUrl || null,
+      gpa: this.state.gpa || null,
+      campusId: this.state.campusId === "" ? null : Number(this.state.campusId),
     };
-    
-    // Add new student in back-end database
+
     let newStudent = await this.props.addStudent(student);
 
-    // Update state, and trigger redirect to show the new student
+    if (newStudent) {
+      this.setState({
+        redirect: true,
+        redirectId: newStudent.id
+      });
+    } else {
+      this.setState({ errorMessage: "Failed to create student. Check required fields." });
+    }
+  };
+
+  componentWillUnmount() {
     this.setState({
-      firstname: "", 
-      lastname: "", 
-      campusId: null, 
-      redirect: true, 
-      redirectId: newStudent.id
+      redirect: false,
+      redirectId: null,
+      errorMessage: ""
     });
   }
 
-  // Unmount when the component is being removed from the DOM:
-  componentWillUnmount() {
-      this.setState({redirect: false, redirectId: null});
-  }
-
-  // Render new student input form
   render() {
-    // Redirect to new student's page after submit
-    if(this.state.redirect) {
-      return (<Redirect to={`/student/${this.state.redirectId}`}/>)
+    if (this.state.redirect) {
+      return <Redirect to={`/student/${this.state.redirectId}`} />;
     }
 
-    // Display the input form via the corresponding View component
     return (
       <div>
         <Header />
-        <NewStudentView 
-          handleChange = {this.handleChange} 
-          handleSubmit={this.handleSubmit}      
+        <NewStudentView
+          handleChange={this.handleChange}
+          handleSubmit={this.handleSubmit}
+          errorMessage={this.state.errorMessage}
+          campusId={this.state.campusId}   // <-- pass to view
         />
-      </div>          
+      </div>
     );
   }
 }
 
-// The following input argument is passed to the "connect" function used by "NewStudentContainer" component to connect to Redux Store.
-// The "mapDispatch" argument is used to dispatch Action (Redux Thunk) to Redux Store.
-// The "mapDispatch" calls the specific Thunk to dispatch its action. The "dispatch" is a function of Redux Store.
-const mapDispatch = (dispatch) => {
-    return({
-        addStudent: (student) => dispatch(addStudentThunk(student)),
-    })
-}
+const mapDispatch = (dispatch) => ({
+  addStudent: (student) => dispatch(addStudentThunk(student))
+});
 
-// Export store-connected container by default
-// NewStudentContainer uses "connect" function to connect to Redux Store and to read values from the Store 
-// (and re-read the values when the Store State updates).
 export default connect(null, mapDispatch)(NewStudentContainer);

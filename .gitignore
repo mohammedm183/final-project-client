@@ -1,0 +1,4 @@
+node_modules
+
+# Ignore sensitive configuration files
+.env
